@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { AuthUser } from '../types/index.ts';
 import { authService } from '../services/authService.ts';
+import { wakeUpBackend } from '../services/api.ts';
 
 interface LocationOptions {
   isOfficeLocation?: boolean;
@@ -25,8 +26,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Rehydrate from localStorage on mount
+  // Rehydrate from localStorage and wake backend on mount
   useEffect(() => {
+    wakeUpBackend();
     const storedToken = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
     if (storedToken && storedUser) {

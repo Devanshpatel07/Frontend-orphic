@@ -2,10 +2,45 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retryCount?: number;
+}
+
+const MAX_WAKE_RETRIES = 3;
+const RETRY_DELAYS_MS = [3000, 5000, 8000];
+
+let wakeUpPromise: Promise<void> | null = null;
+
+/**
+ * Quietly pings the backend health endpoint in the background so sleeping
+ * cloud instances (e.g. Render) start waking up before the user submits forms.
+ */
+export function wakeUpBackend(): Promise<void> {
+  if (wakeUpPromise) return wakeUpPromise;
+
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 75000);
+
+  wakeUpPromise = fetch(`${BASE_URL}/health`, {
+    method: 'GET',
+    signal: controller.signal,
+  })
+    .then(() => undefined)
+    .catch(() => undefined)
+    .finally(() => {
+      window.clearTimeout(timer);
+      window.setTimeout(() => {
+        wakeUpPromise = null;
+      }, 15000);
+    });
+
+  return wakeUpPromise;
+}
+
 const api = axios.create({
   baseURL: BASE_URL,
   headers: { 'Content-Type': 'application/json' },
-  timeout: 60000,
+  timeout: 90000,
 });
 
 // Request interceptor — attach JWT
@@ -20,17 +55,32 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — handle 401/403 and Network Errors
+// Response interceptor — retry transient cold-start errors and normalize messages
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError) => {
-    if (error.response?.status === 401) {
+  async (error: AxiosError) => {
+    const config = error.config as RetryableRequestConfig | undefined;
+    const status = error.response?.status;
+    const isTransientWakeError = !error.response || status === 502 || status === 503 || status === 504;
+
+    if (config && isTransientWakeError) {
+      const retryCount = config._retryCount ?? 0;
+      if (retryCount < MAX_WAKE_RETRIES) {
+        config._retryCount = retryCount + 1;
+        const delay = RETRY_DELAYS_MS[retryCount] ?? 5000;
+        await new Promise((resolve) => window.setTimeout(resolve, delay));
+        return api(config);
+      }
+    }
+
+    if (status === 401 && !window.location.pathname.startsWith('/login')) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
     }
-    if (!error.response) {
-      error.message = `Network Error: Backend server is not responding (${BASE_URL}). If using Render free tier, the backend may take 30-50 seconds to wake up.`;
+
+    if (!error.response || status === 502 || status === 503 || status === 504) {
+      error.message = 'Unable to connect to the server. Please try again in a moment.';
     } else if (error.response.data) {
       const data = error.response.data as any;
       if (data.errors && typeof data.errors === 'object') {

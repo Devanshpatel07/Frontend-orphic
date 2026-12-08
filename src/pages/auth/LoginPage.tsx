@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { wakeUpBackend } from '../../services/api.ts';
 
 // Office Coordinates from Google Maps (https://maps.app.goo.gl/Kr79KhSYvdmvGCyc6)
 const OFFICE_LAT = 23.2338255;
@@ -123,8 +124,9 @@ export default function LoginPage() {
     locationName: 'In Office',
   });
 
-  // Background Geolocation Detection on mount
+  // Background backend wake-up & Geolocation Detection on mount
   useEffect(() => {
+    wakeUpBackend();
     acquireLocation().then(setLocationData);
   }, []);
 
