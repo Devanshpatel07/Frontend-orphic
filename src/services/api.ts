@@ -20,8 +20,8 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryCount?: number;
 }
 
-const MAX_WAKE_RETRIES = 3;
-const RETRY_DELAYS_MS = [3000, 5000, 8000];
+const MAX_WAKE_RETRIES = 4;
+const RETRY_DELAYS_MS = [2500, 4000, 6000, 9000];
 
 let wakeUpPromise: Promise<void> | null = null;
 
@@ -34,7 +34,7 @@ export function wakeUpBackend(): Promise<void> {
   if (wakeUpPromise) return wakeUpPromise;
 
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 75000);
+  const timer = window.setTimeout(() => controller.abort(), 90000);
 
   wakeUpPromise = fetch(`${BASE_URL}/health`, {
     method: 'GET',

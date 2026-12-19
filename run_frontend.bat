@@ -6,6 +6,7 @@ rem Vite breaks when the project path contains '#' (e.g. E:\C#\...).
 rem Map the project folder (parent of frontend) to a spare drive letter with SUBST
 rem and run Vite from <drive>:\frontend. (Mapping frontend itself as a drive root
 rem makes Vite's file watcher loop endlessly.)
+for %%I in ("%~dp0.") do set "FRONTEND_DIR=%%~nxI"
 for %%I in ("%~dp0..") do set "PROJECT_DIR=%%~fI"
 set "DRIVE="
 
@@ -29,7 +30,7 @@ if not defined DRIVE (
 )
 
 echo Project mapped to %DRIVE%
-cd /d %DRIVE%\frontend
+cd /d %DRIVE%\%FRONTEND_DIR%
 
 if not exist node_modules (
     echo Installing node dependencies...
