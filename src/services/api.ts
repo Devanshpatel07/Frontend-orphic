@@ -1,12 +1,20 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
+const rawConfiguredBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim();
+
 function normalizeApiBaseUrl(rawUrl?: string): string {
   const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
   if (!trimmed) return 'http://localhost:8080/api';
   return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
 }
 
-const BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+const BASE_URL = normalizeApiBaseUrl(rawConfiguredBaseUrl);
+
+function isMissingProdApiUrl(): boolean {
+  if (rawConfiguredBaseUrl) return false;
+  const host = window.location.hostname;
+  return host !== 'localhost' && host !== '127.0.0.1';
+}
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryCount?: number;
@@ -22,6 +30,7 @@ let wakeUpPromise: Promise<void> | null = null;
  * cloud instances start waking up before the user submits forms.
  */
 export function wakeUpBackend(): Promise<void> {
+  if (isMissingProdApiUrl()) return Promise.resolve();
   if (wakeUpPromise) return wakeUpPromise;
 
   const controller = new AbortController();
@@ -69,7 +78,7 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const isTransientWakeError = !error.response || status === 502 || status === 503 || status === 504;
 
-    if (config && isTransientWakeError) {
+    if (config && isTransientWakeError && !isMissingProdApiUrl()) {
       const retryCount = config._retryCount ?? 0;
       if (retryCount < MAX_WAKE_RETRIES) {
         config._retryCount = retryCount + 1;
@@ -86,7 +95,13 @@ api.interceptors.response.use(
     }
 
     if (!error.response || status === 502 || status === 503 || status === 504) {
-      error.message = 'Unable to connect to the server. Please try again in a moment.';
+      if (isMissingProdApiUrl()) {
+        console.error('[API] VITE_API_BASE_URL is not configured for this deployed site; falling back to localhost failed.');
+        error.message = 'Backend API URL (VITE_API_BASE_URL) is not configured for this deployment. Add it in Vercel and redeploy.';
+      } else {
+        console.error('[API] Request failed against', BASE_URL, 'status:', status ?? 'NETWORK_ERROR');
+        error.message = 'Could not reach the backend service. Please make sure the server is online and try again.';
+      }
     } else if (error.response.data) {
       const data = error.response.data as any;
       if (data.errors && typeof data.errors === 'object') {
