@@ -1,6 +1,12 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+function normalizeApiBaseUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return 'http://localhost:8080/api';
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+const BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryCount?: number;
@@ -13,7 +19,7 @@ let wakeUpPromise: Promise<void> | null = null;
 
 /**
  * Quietly pings the backend health endpoint in the background so sleeping
- * cloud instances (e.g. Render) start waking up before the user submits forms.
+ * cloud instances start waking up before the user submits forms.
  */
 export function wakeUpBackend(): Promise<void> {
   if (wakeUpPromise) return wakeUpPromise;
