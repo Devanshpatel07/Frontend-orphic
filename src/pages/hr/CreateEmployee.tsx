@@ -60,7 +60,8 @@ export default function HrCreateEmployeePage() {
     { id: 6, name: 'Human Resource (HR)', description: 'Human Resource and People Operations' },
     { id: 7, name: 'Meta Ads', description: 'Meta & Paid Social Advertising' },
     { id: 8, name: 'Business Development', description: 'Business Development & Client Growth' },
-    { id: 9, name: 'Team Leader', description: 'Team Leadership & Delivery Management' }
+    { id: 9, name: 'Team Leader', description: 'Team Leadership & Delivery Management' },
+    { id: 10, name: 'Developer', description: 'Software Development & Engineering' }
   ];
 
   useEffect(() => {

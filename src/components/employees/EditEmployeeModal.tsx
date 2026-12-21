@@ -23,6 +23,7 @@ const FALLBACK_DEPARTMENTS: Department[] = [
   { id: 7, name: 'Meta Ads' },
   { id: 8, name: 'Business Development' },
   { id: 9, name: 'Team Leader' },
+  { id: 10, name: 'Developer' },
 ];
 
 export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }: Props) {
