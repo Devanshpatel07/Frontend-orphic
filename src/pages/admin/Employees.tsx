@@ -81,10 +81,10 @@ export default function AdminEmployeesPage() {
   };
 
   const handleDeleteEmployee = async (emp: Employee) => {
-    if (!confirm(`Mark employee "${emp.name}" (${emp.employeeId}) as deleted/terminated?`)) return;
+    if (!confirm(`Permanently delete employee "${emp.name}" (${emp.employeeId})? This cannot be undone.`)) return;
     try {
       await employeeService.deleteEmployee(emp.id);
-      toast('success', `Employee ${emp.employeeId} removed/terminated`);
+      toast('success', `Employee ${emp.employeeId} deleted permanently`);
       fetchEmployees();
     } catch (err: any) {
       toast('error', err?.message || 'Failed to delete employee');
