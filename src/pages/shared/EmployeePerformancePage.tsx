@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Search, Award, Clock, CheckCircle2, Sparkles, ExternalLink, FileText, RefreshCw
+  Search, Award, Clock, CheckCircle2, Briefcase, ExternalLink, FileText, RefreshCw
 } from 'lucide-react';
 import { employeeService } from '../../services/employeeService.ts';
 import type { EmployeePerformanceSummary } from '../../types/index.ts';
@@ -107,7 +107,7 @@ export default function EmployeePerformancePage() {
               <p className="text-2xl font-bold text-slate-900 mt-1">{totals.extra}</p>
             </div>
             <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600">
-              <Sparkles size={20} />
+              <Briefcase size={20} />
             </div>
           </div>
         </div>
@@ -183,10 +183,9 @@ export default function EmployeePerformancePage() {
                     </td>
                     <td className="table-cell text-sm font-mono">{Number(emp.totalHoursWorked || 0).toFixed(1)}h</td>
                     <td className="table-cell">
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        emp.extraWorkCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'
-                      }`}>
-                        <Sparkles size={12} /> {emp.extraWorkCount}
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${emp.extraWorkCount > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'
+                        }`}>
+                        {emp.extraWorkCount}
                       </span>
                     </td>
                     <td className="table-cell text-right">
@@ -243,16 +242,15 @@ export default function EmployeePerformancePage() {
                 {selected.recentWork.map((w) => (
                   <div
                     key={w.id}
-                    className={`p-4 rounded-xl border ${
-                      w.isExtraWork ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-white'
-                    }`}
+                    className={`p-4 rounded-xl border ${w.isExtraWork ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-white'
+                      }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-mono font-bold text-slate-600">{w.workDate}</span>
                         {w.isExtraWork ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/70 text-amber-900">
-                            <Sparkles size={11} /> Extra Work
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200/70 text-amber-900">
+                            Extra Work
                           </span>
                         ) : (
                           <span className="text-xs font-semibold text-primary-700">{w.taskTitle}</span>
