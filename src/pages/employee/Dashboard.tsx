@@ -17,6 +17,7 @@ import ProgressBar from '../../components/common/ProgressBar';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorState from '../../components/common/ErrorState';
 import { toast } from '../../components/common/Toast';
+import BirthdayBanner from '../../components/common/BirthdayBanner';
 import { CreateEmployeeTaskModal } from '../../components/tasks/CreateEmployeeTaskModal';
 import { WfhWorkdayCard } from '../../components/wfh/WfhWorkdayCard';
 import { WfhRequestModal } from '../../components/wfh/WfhRequestModal';
@@ -166,6 +167,7 @@ export default function EmployeeDashboardPage() {
 
   return (
     <div className="space-y-5">
+      <BirthdayBanner mode="employee" />
       {/* Welcome Header */}
       <div className="card p-5 bg-gradient-to-r from-[#EF7D35] to-[#7C2D12] text-white border-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
         <div>

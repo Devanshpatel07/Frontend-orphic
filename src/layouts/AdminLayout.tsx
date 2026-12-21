@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CheckSquare, Clock, Calendar,
-  BarChart2, Bell, LogOut, Menu, X, ChevronDown, User
+  BarChart2, Bell, LogOut, Menu, X, ChevronDown, User, TrendingUp
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { notificationService } from '../services/notificationService.ts';
@@ -15,6 +15,7 @@ const navItems = [
   { to: '/admin/employees',      icon: Users,            label: 'Employees' },
   { to: '/admin/attendance',     icon: Clock,            label: 'Office Attendance' },
   { to: '/admin/tasks',          icon: CheckSquare,      label: 'Tasks' },
+  { to: '/admin/performance',    icon: TrendingUp,       label: 'Performance & Work' },
   { to: '/admin/leaves',         icon: Calendar,         label: 'Leave Management' },
   { to: '/admin/login-activity', icon: Clock,            label: 'Login Activity' },
   { to: '/admin/reports',        icon: BarChart2,        label: 'Client Reports' },

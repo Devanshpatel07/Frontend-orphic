@@ -1,5 +1,11 @@
 import api from './api';
-import type { Employee, CreateEmployeeRequest, UpdateEmployeeRequest, ApiResponse } from '../types';
+import type {
+  Employee,
+  CreateEmployeeRequest,
+  UpdateEmployeeRequest,
+  EmployeePerformanceSummary,
+  ApiResponse,
+} from '../types';
 
 const extractArray = (data: any): Employee[] => {
   if (!data) return [];
@@ -36,15 +42,35 @@ export const employeeService = {
   },
 
   updateEmployee: async (id: number, data: UpdateEmployeeRequest): Promise<Employee> => {
-    const res = await api.put<ApiResponse<Employee>>(`/admin/employees/${id}`, data);
-    return res.data.data!;
+    try {
+      const res = await api.put<ApiResponse<Employee>>(`/admin/employees/${id}`, data);
+      return res.data.data!;
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 403 || status === 404) {
+        const res = await api.put<ApiResponse<Employee>>(`/hr/employees/${id}`, data);
+        return res.data.data!;
+      }
+      throw err;
+    }
   },
 
   changeStatus: async (id: number, status: string): Promise<Employee> => {
-    const res = await api.patch<ApiResponse<Employee>>(`/admin/employees/${id}/status`, null, {
-      params: { status },
-    });
-    return res.data.data!;
+    try {
+      const res = await api.patch<ApiResponse<Employee>>(`/admin/employees/${id}/status`, null, {
+        params: { status },
+      });
+      return res.data.data!;
+    } catch (err: any) {
+      const code = err?.response?.status;
+      if (code === 403 || code === 404) {
+        const res = await api.patch<ApiResponse<Employee>>(`/hr/employees/${id}/status`, null, {
+          params: { status },
+        });
+        return res.data.data!;
+      }
+      throw err;
+    }
   },
 
   createEmployee: async (data: CreateEmployeeRequest): Promise<Employee> => {
@@ -59,7 +85,30 @@ export const employeeService = {
   },
 
   deleteEmployee: async (id: number): Promise<void> => {
-    await api.delete(`/admin/employees/${id}`);
+    try {
+      await api.delete(`/admin/employees/${id}`);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 403 || status === 404) {
+        await api.delete(`/hr/employees/${id}`);
+        return;
+      }
+      throw err;
+    }
+  },
+
+  getPerformanceSummary: async (): Promise<EmployeePerformanceSummary[]> => {
+    try {
+      const res = await api.get<ApiResponse<EmployeePerformanceSummary[]>>('/admin/employees/performance');
+      return res.data.data ?? [];
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 403 || status === 404) {
+        const res = await api.get<ApiResponse<EmployeePerformanceSummary[]>>('/hr/employees/performance');
+        return res.data.data ?? [];
+      }
+      throw err;
+    }
   },
 
   // HR

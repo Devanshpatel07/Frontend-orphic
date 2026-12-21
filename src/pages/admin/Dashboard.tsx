@@ -14,6 +14,7 @@ import { dashboardService } from '../../services/reportService.ts';
 import { taskService } from '../../services/taskService.ts';
 import type { AdminDashboard, Task } from '../../types/index.ts';
 import ErrorState from '../../components/common/ErrorState.tsx';
+import BirthdayBanner from '../../components/common/BirthdayBanner.tsx';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
@@ -136,6 +137,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <BirthdayBanner mode="team" />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

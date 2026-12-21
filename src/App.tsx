@@ -41,6 +41,7 @@ import EmployeeProfilePage from './pages/employee/Profile.tsx';
 
 // Shared
 import NotificationsPage from './pages/shared/NotificationsPage.tsx';
+import EmployeePerformancePage from './pages/shared/EmployeePerformancePage.tsx';
 
 function RootRedirect() {
   const { user, isAuthenticated, loading } = useAuth();
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="/admin/leaves" element={<HrLeavesPage />} />
             <Route path="/admin/login-activity" element={<AdminLoginActivityPage />} />
             <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/performance" element={<EmployeePerformancePage />} />
             <Route path="/admin/notifications" element={<NotificationsPage />} />
             <Route path="/admin/profile" element={<EmployeeProfilePage />} />
           </Route>
@@ -117,6 +119,7 @@ export default function App() {
             <Route path="/hr/login-activity" element={<AdminLoginActivityPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
             <Route path="/hr/reports" element={<AdminReportsPage />} />
+            <Route path="/hr/performance" element={<EmployeePerformancePage />} />
             <Route path="/hr/notifications" element={<NotificationsPage />} />
             <Route path="/hr/profile" element={<EmployeeProfilePage />} />
           </Route>

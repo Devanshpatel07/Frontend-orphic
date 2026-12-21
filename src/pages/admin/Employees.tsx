@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Filter, Eye, Edit, MoreVertical, UserPlus } from 'lucide-react';
+import { Search, Eye, Edit, MoreVertical, UserPlus, Trash2 } from 'lucide-react';
 import { employeeService } from '../../services/employeeService.ts';
 import type { Employee, UserStatus } from '../../types/index.ts';
 import Badge from '../../components/common/Badge.tsx';
@@ -10,6 +10,7 @@ import EmptyState from '../../components/common/EmptyState.tsx';
 import Pagination from '../../components/common/Pagination.tsx';
 import Modal from '../../components/common/Modal.tsx';
 import UserAvatar from '../../components/common/UserAvatar.tsx';
+import EditEmployeeModal from '../../components/employees/EditEmployeeModal.tsx';
 import { toast } from '../../components/common/Toast.tsx';
 
 const PAGE_SIZE = 10;
@@ -25,6 +26,7 @@ export default function AdminEmployeesPage() {
   const [page, setPage] = useState(0);
   const [actionEmployee, setActionEmployee] = useState<Employee | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [editEmployee, setEditEmployee] = useState<Employee | null>(null);
   const [newStatus, setNewStatus] = useState<UserStatus>('ACTIVE');
   const [statusLoading, setStatusLoading] = useState(false);
 
@@ -75,6 +77,17 @@ export default function AdminEmployeesPage() {
       toast('error', 'Failed to update status');
     } finally {
       setStatusLoading(false);
+    }
+  };
+
+  const handleDeleteEmployee = async (emp: Employee) => {
+    if (!confirm(`Mark employee "${emp.name}" (${emp.employeeId}) as deleted/terminated?`)) return;
+    try {
+      await employeeService.deleteEmployee(emp.id);
+      toast('success', `Employee ${emp.employeeId} removed/terminated`);
+      fetchEmployees();
+    } catch (err: any) {
+      toast('error', err?.message || 'Failed to delete employee');
     }
   };
 
@@ -169,6 +182,20 @@ export default function AdminEmployeesPage() {
                           <Eye size={15} />
                         </button>
                         <button
+                          onClick={() => setEditEmployee(emp)}
+                          className="p-1.5 rounded-md text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition"
+                          title="Edit Employee / ID"
+                        >
+                          <Edit size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEmployee(emp)}
+                          className="p-1.5 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600 transition"
+                          title="Delete / Terminate Employee"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                        <button
                           onClick={() => {
                             setActionEmployee(emp);
                             setNewStatus(emp.status);
@@ -219,6 +246,13 @@ export default function AdminEmployeesPage() {
           </div>
         </div>
       </Modal>
+
+      <EditEmployeeModal
+        isOpen={!!editEmployee}
+        employee={editEmployee}
+        onClose={() => setEditEmployee(null)}
+        onSaved={fetchEmployees}
+      />
     </div>
   );
 }

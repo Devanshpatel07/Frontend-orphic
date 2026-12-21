@@ -8,6 +8,7 @@ export interface AuthUser {
   department?: string;
   jobTitle?: string;
   status?: string;
+  dateOfBirth?: string;
   profileImage?: string;
 }
 
@@ -53,6 +54,7 @@ export interface Employee {
   departmentName?: string;
   jobTitle?: string;
   joiningDate?: string;
+  dateOfBirth?: string;
   employmentType?: EmploymentType;
   status: UserStatus;
   address?: string;
@@ -70,22 +72,58 @@ export interface CreateEmployeeRequest {
   departmentId?: number;
   jobTitle?: string;
   joiningDate?: string;
+  dateOfBirth?: string;
   employmentType?: EmploymentType;
   address?: string;
   profileImage?: string;
 }
 
 export interface UpdateEmployeeRequest {
+  employeeId?: string;
   name?: string;
   email?: string;
   phone?: string;
   departmentId?: number;
   jobTitle?: string;
   joiningDate?: string;
+  dateOfBirth?: string;
   employmentType?: EmploymentType;
   status?: UserStatus;
   address?: string;
   profileImage?: string;
+}
+
+export interface EmployeeWorkEntry {
+  id: number;
+  workDate: string;
+  description: string;
+  notes?: string;
+  hoursWorked?: number;
+  progressPercentage?: number;
+  taskTitle?: string | null;
+  isExtraWork: boolean;
+  driveLink?: string;
+  reportFileName?: string;
+}
+
+export interface EmployeePerformanceSummary {
+  id: number;
+  employeeId: string;
+  name: string;
+  email: string;
+  departmentName?: string | null;
+  jobTitle?: string | null;
+  status: UserStatus;
+  dateOfBirth?: string | null;
+  totalTasks: number;
+  completedTasks: number;
+  inProgressTasks: number;
+  overdueTasks: number;
+  completionRate: number;
+  totalHoursWorked: number;
+  dailyWorkCount: number;
+  extraWorkCount: number;
+  recentWork: EmployeeWorkEntry[];
 }
 
 // =================== TASK ===================

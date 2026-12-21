@@ -16,6 +16,7 @@ import { WfhLocationMapModal } from '../../components/wfh/WfhLocationMapModal';
 import type { HrDashboard, WfhActiveEmployee, Task } from '../../types';
 import ErrorState from '../../components/common/ErrorState';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import BirthdayBanner from '../../components/common/BirthdayBanner';
 
 const BRAND_COLORS = [
   '#EF7D35', // Primary Orange
@@ -180,6 +181,7 @@ export default function HrDashboardPage() {
 
   return (
     <div className="space-y-6">
+      <BirthdayBanner mode="team" />
       {/* Dashboard Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-[#F3DCCB] shadow-sm">
         <div>

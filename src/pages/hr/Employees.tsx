@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye } from 'lucide-react';
+import { Search, Plus, Eye, Edit, Trash2 } from 'lucide-react';
 import { employeeService } from '../../services/employeeService.ts';
 import type { Employee } from '../../types/index.ts';
 import Badge from '../../components/common/Badge.tsx';
@@ -9,6 +9,8 @@ import ErrorState from '../../components/common/ErrorState.tsx';
 import EmptyState from '../../components/common/EmptyState.tsx';
 import UserAvatar from '../../components/common/UserAvatar.tsx';
 import Pagination from '../../components/common/Pagination.tsx';
+import EditEmployeeModal from '../../components/employees/EditEmployeeModal.tsx';
+import { toast } from '../../components/common/Toast.tsx';
 
 const PAGE_SIZE = 10;
 
@@ -21,6 +23,18 @@ export default function HrEmployeesPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(0);
+  const [editEmployee, setEditEmployee] = useState<Employee | null>(null);
+
+  const handleDeleteEmployee = async (emp: Employee) => {
+    if (!confirm(`Mark employee "${emp.name}" (${emp.employeeId}) as deleted/terminated?`)) return;
+    try {
+      await employeeService.deleteEmployee(emp.id);
+      toast('success', `Employee ${emp.employeeId} removed/terminated`);
+      fetchEmployees();
+    } catch (err: any) {
+      toast('error', err?.message || 'Failed to delete employee');
+    }
+  };
 
   const fetchEmployees = async () => {
     setLoading(true); setError('');
@@ -113,13 +127,29 @@ export default function HrEmployeesPage() {
                     <td className="table-cell hidden md:table-cell">{emp.joiningDate ?? '—'}</td>
                     <td className="table-cell"><Badge value={emp.status} /></td>
                     <td className="table-cell text-right">
-                      <button
-                        onClick={() => navigate(`/hr/employees/${emp.id}`)}
-                        className="p-1.5 rounded-md text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition"
-                        title="View Details"
-                      >
-                        <Eye size={15} />
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => navigate(`/hr/employees/${emp.id}`)}
+                          className="p-1.5 rounded-md text-slate-500 hover:bg-emerald-50 hover:text-emerald-600 transition"
+                          title="View Details"
+                        >
+                          <Eye size={15} />
+                        </button>
+                        <button
+                          onClick={() => setEditEmployee(emp)}
+                          className="p-1.5 rounded-md text-slate-500 hover:bg-blue-50 hover:text-blue-600 transition"
+                          title="Edit Employee / ID"
+                        >
+                          <Edit size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteEmployee(emp)}
+                          className="p-1.5 rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600 transition"
+                          title="Delete / Terminate Employee"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -129,6 +159,13 @@ export default function HrEmployeesPage() {
         )}
         <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
       </div>
+
+      <EditEmployeeModal
+        isOpen={!!editEmployee}
+        employee={editEmployee}
+        onClose={() => setEditEmployee(null)}
+        onSaved={fetchEmployees}
+      />
     </div>
   );
 }

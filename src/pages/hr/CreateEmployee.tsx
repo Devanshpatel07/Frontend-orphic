@@ -43,6 +43,7 @@ export default function HrCreateEmployeePage() {
     phone: '',
     jobTitle: '',
     joiningDate: new Date().toISOString().slice(0, 10),
+    dateOfBirth: '',
     employmentType: 'FULL_TIME',
     address: '',
     departmentId: undefined,
@@ -56,7 +57,10 @@ export default function HrCreateEmployeePage() {
     { id: 3, name: 'Social Media', description: 'Social Media Marketing & Operations' },
     { id: 4, name: 'Graphic Design', description: 'Graphic Design and Visual Media' },
     { id: 5, name: 'Digital Marketing', description: 'Digital Marketing & Advertising' },
-    { id: 6, name: 'Human Resource (HR)', description: 'Human Resource and People Operations' }
+    { id: 6, name: 'Human Resource (HR)', description: 'Human Resource and People Operations' },
+    { id: 7, name: 'Meta Ads', description: 'Meta & Paid Social Advertising' },
+    { id: 8, name: 'Business Development', description: 'Business Development & Client Growth' },
+    { id: 9, name: 'Team Leader', description: 'Team Leadership & Delivery Management' }
   ];
 
   useEffect(() => {
@@ -209,6 +213,15 @@ export default function HrCreateEmployeePage() {
                 value={form.phone ?? ''}
                 onChange={(e) => set('phone', e.target.value)}
                 placeholder="+1 555-0192"
+                className="form-input"
+              />
+            </Field>
+
+            <Field label="Date of Birth" error={errors.dateOfBirth}>
+              <input
+                type="date"
+                value={form.dateOfBirth ?? ''}
+                onChange={(e) => set('dateOfBirth', e.target.value || undefined)}
                 className="form-input"
               />
             </Field>
