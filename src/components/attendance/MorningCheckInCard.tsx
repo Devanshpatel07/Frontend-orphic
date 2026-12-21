@@ -10,9 +10,9 @@ interface Props {
   onAttendanceUpdated: () => void;
 }
 
-// Office coordinates fallback for local development testing
-const MOCK_OFFICE_LAT = 23.525123;
-const MOCK_OFFICE_LNG = 77.808123;
+// Orphic Solution office coordinates (Zone-I, MP Nagar, Bhopal 462011) for local testing
+const MOCK_OFFICE_LAT = 23.2338255;
+const MOCK_OFFICE_LNG = 77.4355138;
 
 export const MorningCheckInCard: React.FC<Props> = ({ summary, onAttendanceUpdated }) => {
   const [loading, setLoading] = useState(false);
