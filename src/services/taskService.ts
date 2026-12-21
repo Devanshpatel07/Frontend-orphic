@@ -63,8 +63,13 @@ export const taskService = {
   deleteTask: async (id: number): Promise<void> => {
     try {
       await api.delete(`/admin/tasks/${id}`);
-    } catch {
-      await api.delete(`/hr/tasks/${id}`);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      if (status === 403 || status === 404) {
+        await api.delete(`/hr/tasks/${id}`);
+        return;
+      }
+      throw err;
     }
   },
 

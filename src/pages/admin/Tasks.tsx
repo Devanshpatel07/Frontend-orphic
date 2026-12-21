@@ -265,8 +265,8 @@ export default function AdminTasksPage() {
       await taskService.deleteTask(task.id);
       toast('success', 'Task deleted successfully');
       fetchData();
-    } catch {
-      toast('error', 'Failed to delete task');
+    } catch (err: any) {
+      toast('error', err?.message || 'Failed to delete task');
     }
   };
 
