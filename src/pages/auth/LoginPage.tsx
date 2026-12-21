@@ -22,86 +22,116 @@ function getDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c;
 }
 
-// Acquire location via GPS or IP fallback
-async function acquireLocation(): Promise<{
+interface LoginLocationResult {
   isOfficeLocation: boolean;
   latitude?: number;
   longitude?: number;
   locationName?: string;
-}> {
-  // 1. Try Browser Geolocation API
-  if (navigator.geolocation) {
-    try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          timeout: 4000,
-          enableHighAccuracy: true,
-        });
-      });
+  source?: 'gps' | 'ip' | 'unknown';
+}
 
+function getBrowserPosition(enableHighAccuracy: boolean, timeout: number): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy,
+      timeout,
+      maximumAge: 0,
+    });
+  });
+}
+
+async function reverseGeocodeEnglish(lat: number, lng: number): Promise<string> {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=en`
+    );
+    const data = await res.json();
+    const addr = data?.address;
+    if (addr && typeof addr === 'object') {
+      const parts = [
+        addr.road || addr.amenity || addr.building,
+        addr.neighbourhood || addr.suburb || addr.quarter,
+        addr.city || addr.town || addr.village || addr.state_district,
+        addr.state,
+        addr.postcode,
+      ].filter(Boolean);
+      const uniqueParts = parts.filter((part: string, idx: number) => parts.indexOf(part) === idx);
+      if (uniqueParts.length > 0) {
+        return uniqueParts.join(', ');
+      }
+    }
+    if (typeof data?.display_name === 'string' && data.display_name.trim()) {
+      return data.display_name.split(',').slice(0, 4).map((p: string) => p.trim()).join(', ');
+    }
+  } catch {
+    // Ignore reverse-geocoding errors and fall back to coordinates
+  }
+  return `Outside Office (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+}
+
+// Acquire accurate fresh location via Browser GPS (high accuracy -> standard),
+// falling back to clearly labelled approximate IP lookup only if GPS is unavailable/denied.
+async function acquireLocation(): Promise<LoginLocationResult> {
+  if (navigator.geolocation) {
+    let pos: GeolocationPosition | null = null;
+    try {
+      pos = await getBrowserPosition(true, 10000);
+    } catch {
+      try {
+        pos = await getBrowserPosition(false, 8000);
+      } catch {
+        pos = null;
+      }
+    }
+
+    if (pos) {
       const lat = pos.coords.latitude;
       const lng = pos.coords.longitude;
       const dist = getDistanceMeters(lat, lng, OFFICE_LAT, OFFICE_LNG);
 
       if (dist <= OFFICE_RADIUS_METERS) {
-        return { isOfficeLocation: true, locationName: 'In Office' };
-      } else {
-        // Outside office: Reverse geocode exact locality/address
-        try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14`
-          );
-          const data = await res.json();
-          const place = data.display_name
-            ? data.display_name.split(',').slice(0, 3).join(', ')
-            : `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-
-          return {
-            isOfficeLocation: false,
-            latitude: lat,
-            longitude: lng,
-            locationName: place,
-          };
-        } catch {
-          return {
-            isOfficeLocation: false,
-            latitude: lat,
-            longitude: lng,
-            locationName: `Outside Office (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
-          };
-        }
+        return { isOfficeLocation: true, latitude: lat, longitude: lng, locationName: 'In Office', source: 'gps' };
       }
-    } catch {
-      // GPS unavailable/denied -> proceed to IP lookup
+
+      const place = await reverseGeocodeEnglish(lat, lng);
+      return {
+        isOfficeLocation: false,
+        latitude: lat,
+        longitude: lng,
+        locationName: place,
+        source: 'gps',
+      };
     }
   }
 
-  // 2. IP-based Geolocation Fallback
+  // Fallback only when browser GPS is denied or unavailable.
   try {
     const res = await fetch('https://ipapi.co/json/');
     const data = await res.json();
     if (data && data.latitude && data.longitude) {
-      const lat = data.latitude;
-      const lng = data.longitude;
+      const lat = Number(data.latitude);
+      const lng = Number(data.longitude);
       const dist = getDistanceMeters(lat, lng, OFFICE_LAT, OFFICE_LNG);
 
       if (dist <= OFFICE_RADIUS_METERS) {
-        return { isOfficeLocation: true, locationName: 'In Office' };
-      } else {
-        const place = [data.city, data.region, data.country_name].filter(Boolean).join(', ');
-        return {
-          isOfficeLocation: false,
-          latitude: lat,
-          longitude: lng,
-          locationName: place || `Outside Office (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
-        };
+        return { isOfficeLocation: true, latitude: lat, longitude: lng, locationName: 'In Office', source: 'ip' };
       }
+      const place = [data.city, data.region, data.country_name].filter(Boolean).join(', ');
+      return {
+        isOfficeLocation: false,
+        latitude: lat,
+        longitude: lng,
+        locationName: place
+          ? `Approximate IP location: ${place}`
+          : `Approximate IP location (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+        source: 'ip',
+      };
     }
   } catch {
-    // Ignore error
+    // Ignore IP lookup failure
   }
 
-  return { isOfficeLocation: true, locationName: 'In Office' };
+  return { isOfficeLocation: false, locationName: 'Location unavailable (enable browser GPS)', source: 'unknown' };
 }
 
 export default function LoginPage() {
@@ -114,14 +144,10 @@ export default function LoginPage() {
   const [error, setError] = useState('');
 
   // Location data acquired silently in background (does not show on sign-in UI)
-  const [locationData, setLocationData] = useState<{
-    isOfficeLocation: boolean;
-    latitude?: number;
-    longitude?: number;
-    locationName?: string;
-  }>({
-    isOfficeLocation: true,
-    locationName: 'In Office',
+  const [locationData, setLocationData] = useState<LoginLocationResult>({
+    isOfficeLocation: false,
+    locationName: 'Location pending',
+    source: 'unknown',
   });
 
   // Background backend wake-up & Geolocation Detection on mount
@@ -139,13 +165,19 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
     try {
-      // Re-resolve location if current locationData is missing coords while outside office
+      // Re-resolve location if we do not yet have a fresh browser GPS fix
       let currentLoc = locationData;
-      if (currentLoc.isOfficeLocation && !currentLoc.latitude) {
+      if (currentLoc.source !== 'gps') {
         currentLoc = await acquireLocation();
+        setLocationData(currentLoc);
       }
 
-      const user = await login(identifier.trim(), password, currentLoc);
+      const user = await login(identifier.trim(), password, {
+        isOfficeLocation: currentLoc.isOfficeLocation,
+        latitude: currentLoc.latitude,
+        longitude: currentLoc.longitude,
+        locationName: currentLoc.locationName,
+      });
       if (user.role === 'ADMIN') navigate('/admin/dashboard', { replace: true });
       else if (user.role === 'HR') navigate('/hr/dashboard', { replace: true });
       else navigate('/employee/dashboard', { replace: true });
