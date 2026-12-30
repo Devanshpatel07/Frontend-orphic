@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import Modal from '../common/Modal.tsx';
 import { employeeService } from '../../services/employeeService.ts';
 import { departmentService } from '../../services/departmentService.ts';
@@ -29,6 +29,7 @@ const FALLBACK_DEPARTMENTS: Department[] = [
 export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }: Props) {
   const [departments, setDepartments] = useState<Department[]>(FALLBACK_DEPARTMENTS);
   const [saving, setSaving] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState<UpdateEmployeeRequest>({});
 
   useEffect(() => {
@@ -53,7 +54,9 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }
       joiningDate: employee.joiningDate ?? '',
       employmentType: employee.employmentType ?? 'FULL_TIME',
       status: employee.status,
+      newPassword: '',
     });
+    setShowPassword(false);
   }, [employee]);
 
   if (!employee) return null;
@@ -72,6 +75,11 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }
       toast('error', 'Name is required');
       return;
     }
+    const trimmedPassword = form.newPassword?.trim() || '';
+    if (trimmedPassword && trimmedPassword.length < 8) {
+      toast('error', 'New password must be at least 8 characters');
+      return;
+    }
     setSaving(true);
     try {
       await employeeService.updateEmployee(employee.id, {
@@ -79,6 +87,7 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }
         employeeId: form.employeeId.trim().toUpperCase(),
         dateOfBirth: form.dateOfBirth || undefined,
         joiningDate: form.joiningDate || undefined,
+        newPassword: trimmedPassword || undefined,
       });
       toast('success', 'Employee updated successfully');
       onSaved();
@@ -195,6 +204,27 @@ export default function EditEmployeeModal({ isOpen, employee, onClose, onSaved }
               <option value="SUSPENDED">Suspended</option>
               <option value="TERMINATED">Terminated</option>
             </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="form-label">New Password (Optional — leave blank to keep current)</label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={form.newPassword ?? ''}
+                onChange={(e) => setField('newPassword', e.target.value)}
+                placeholder="Min. 8 characters"
+                className="form-input pr-10"
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition"
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
           </div>
         </div>
         <div className="flex gap-2 justify-end pt-2">

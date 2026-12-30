@@ -89,6 +89,7 @@ export interface UpdateEmployeeRequest {
   dateOfBirth?: string;
   employmentType?: EmploymentType;
   status?: UserStatus;
+  newPassword?: string;
   address?: string;
   profileImage?: string;
 }
